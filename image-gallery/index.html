@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A modern, responsive image gallery with lightbox, favorites, and filtering capabilities.">
+  <meta name="theme-color" content="#00ff88">
+  <title>Pixora — Image Gallery</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ================================================================
+       Header: Logo, Search, Actions (Theme Toggle, Favorites)
+       ================================================================ -->
+  <header class="header" role="banner">
+    <div class="header__inner">
+      <a href="#" class="header__logo" aria-label="Pixora Home">
+        <span class="header__logo-icon" aria-hidden="true">&#9670;</span>
+        <span>Pixora</span>
+      </a>
+
+      <div class="search-wrapper" role="search">
+        <label for="gallery-search" class="sr-only">Search images</label>
+        <input
+          type="text"
+          id="gallery-search"
+          class="search-input"
+          placeholder="Search images..."
+          autocomplete="off"
+          aria-describedby="search-status"
+        >
+        <span class="search-icon" aria-hidden="true">&#128269;</span>
+        <button class="search-clear" aria-label="Clear search">&times;</button>
+        <span id="search-status" class="sr-only" role="status"></span>
+      </div>
+
+      <div class="header__actions">
+        <button
+          class="icon-btn theme-toggle"
+          id="theme-toggle"
+          aria-label="Toggle dark mode"
+          title="Toggle theme"
+        >
+          <span class="icon-sun" aria-hidden="true">&#9728;</span>
+          <span class="icon-moon" aria-hidden="true">&#9790;</span>
+        </button>
+
+        <button
+          class="icon-btn"
+          id="favorites-toggle"
+          aria-label="Open favorites"
+          title="Favorites"
+        >
+          <span aria-hidden="true">&#9825;</span>
+          <span class="badge" id="favorites-badge" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================================================================
+       Filters Bar: Category Chips, Sort, Stats
+       ================================================================ -->
+  <section class="filters-bar" role="region" aria-label="Image filters">
+    <div class="filters-bar__inner">
+      <button class="filter-chip active" data-filter="all" aria-pressed="true">
+        All <span class="chip-count" aria-hidden="true"></span>
+      </button>
+      <button class="filter-chip" data-filter="nature" aria-pressed="false">
+        Nature <span class="chip-count" aria-hidden="true"></span>
+      </button>
+      <button class="filter-chip" data-filter="architecture" aria-pressed="false">
+        Architecture <span class="chip-count" aria-hidden="true"></span>
+      </button>
+      <button class="filter-chip" data-filter="people" aria-pressed="false">
+        People <span class="chip-count" aria-hidden="true"></span>
+      </button>
+      <button class="filter-chip" data-filter="technology" aria-pressed="false">
+        Technology <span class="chip-count" aria-hidden="true"></span>
+      </button>
+      <button class="filter-chip" data-filter="food" aria-pressed="false">
+        Food <span class="chip-count" aria-hidden="true"></span>
+      </button>
+      <button class="filter-chip" data-filter="art" aria-pressed="false">
+        Art <span class="chip-count" aria-hidden="true"></span>
+      </button>
+
+      <span class="filters-divider" aria-hidden="true"></span>
+
+      <select class="sort-select" id="sort-select" aria-label="Sort images">
+        <option value="default">Sort by: Default</option>
+        <option value="name-asc">Name: A-Z</option>
+        <option value="name-desc">Name: Z-A</option>
+        <option value="date-asc">Date: Oldest</option>
+        <option value="date-desc">Date: Newest</option>
+        <option value="likes">Most Liked</option>
+      </select>
+
+      <span class="gallery-stats" id="gallery-stats" aria-live="polite">
+        <span id="visible-count">0</span> / <span id="total-count">0</span> images
+      </span>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       Main Content (includes recently viewed + gallery)
+       ================================================================ -->
+  <main class="main-content" role="main">
+
+    <!-- Recently Viewed Strip -->
+    <section class="recently-viewed" id="recently-viewed" role="region" aria-label="Recently viewed images" style="display:none">
+      <div class="recently-viewed__title">
+        <span aria-hidden="true">&#8635;</span> Recently Viewed
+      </div>
+      <div class="recently-viewed__list" id="recently-viewed-list"></div>
+    </section>
+
+    <div class="gallery-grid" id="gallery-grid" role="list" aria-label="Image gallery">
+      <!-- Gallery items rendered by JavaScript -->
+    </div>
+
+    <!-- Infinite scroll sentinel -->
+    <div class="scroll-sentinel" id="scroll-sentinel" aria-hidden="true"></div>
+
+    <!-- Loading spinner (hidden by default) -->
+    <div class="loading-spinner loading-spinner--hidden" id="loading-spinner" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading more images...</span>
+    </div>
+  </main>
+
+  <!-- ================================================================
+       Lightbox Overlay
+       ================================================================ -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image lightbox viewer">
+    <button class="lightbox__close" id="lightbox-close" aria-label="Close lightbox">&times;</button>
+
+    <button class="lightbox__nav lightbox__nav--prev" id="lightbox-prev" aria-label="Previous image">&#8249;</button>
+    <button class="lightbox__nav lightbox__nav--next" id="lightbox-next" aria-label="Next image">&#8250;</button>
+
+    <div class="lightbox__content">
+      <div class="lightbox__image-wrapper" id="lightbox-image-wrapper">
+        <img
+          class="lightbox__image"
+          id="lightbox-image"
+          src=""
+          alt=""
+          draggable="false"
+        >
+      </div>
+
+      <div class="lightbox__info" id="lightbox-info">
+        <span class="lightbox__info-title" id="lightbox-title"></span>
+        <span class="lightbox__info-sep" aria-hidden="true">&#183;</span>
+        <span class="lightbox__info-category" id="lightbox-category"></span>
+      </div>
+
+      <div class="lightbox__toolbar">
+        <button class="lightbox__toolbar-btn" id="lightbox-zoom" aria-label="Zoom image" title="Zoom">
+          <span aria-hidden="true">&#128269;</span>
+        </button>
+        <button class="lightbox__toolbar-btn" id="lightbox-like" aria-label="Like image" title="Like">
+          <span aria-hidden="true">&#9829;</span>
+        </button>
+        <button class="lightbox__toolbar-btn" id="lightbox-fav" aria-label="Toggle favorite" title="Favorite">
+          <span aria-hidden="true">&#11088;</span>
+        </button>
+        <button class="lightbox__toolbar-btn" id="lightbox-download" aria-label="Download image" title="Download">
+          <span aria-hidden="true">&#8615;</span>
+        </button>
+        <button class="lightbox__toolbar-btn" id="lightbox-share" aria-label="Share image" title="Share">
+          <span aria-hidden="true">&#10145;</span>
+        </button>
+        <button class="lightbox__toolbar-btn" id="lightbox-fullscreen" aria-label="Toggle fullscreen" title="Fullscreen">
+          <span aria-hidden="true">&#9974;</span>
+        </button>
+        <button class="lightbox__toolbar-btn" id="lightbox-copy-link" aria-label="Copy image link" title="Copy link">
+          <span aria-hidden="true">&#128279;</span>
+        </button>
+      </div>
+
+      <div class="lightbox__counter" id="lightbox-counter"></div>
+      <div class="lightbox__zoom-level" id="lightbox-zoom-level">100%</div>
+    </div>
+
+    <div class="lightbox__swipe-indicator lightbox__swipe-indicator--left" aria-hidden="true">&#8249;</div>
+    <div class="lightbox__swipe-indicator lightbox__swipe-indicator--right" aria-hidden="true">&#8250;</div>
+  </div>
+
+  <!-- ================================================================
+       Favorites Drawer Overlay
+       ================================================================ -->
+  <div class="favorites-drawer__overlay" id="favorites-overlay"></div>
+
+  <!-- ================================================================
+       Favorites Drawer
+       ================================================================ -->
+  <aside class="favorites-drawer" id="favorites-drawer" role="dialog" aria-modal="true" aria-label="Favorites">
+    <div class="favorites-drawer__header">
+      <h2 class="favorites-drawer__title">
+        <span aria-hidden="true">&#9825;</span> Favorites
+        <span class="favorites-drawer__count" id="favorites-drawer-count">(0)</span>
+      </h2>
+      <button class="favorites-drawer__close" id="favorites-drawer-close" aria-label="Close favorites">&times;</button>
+    </div>
+    <div class="favorites-drawer__list" id="favorites-drawer-list">
+      <div class="favorites-drawer__empty">
+        <div class="favorites-drawer__empty-icon" aria-hidden="true">&#9825;</div>
+        <p>No favorites yet</p>
+        <p style="font-size:0.85rem;margin-top:4px;opacity:0.7">Click the heart icon on any image to add it here.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================================================================
+       Toast Container
+       ================================================================ -->
+  <div class="toast-container" id="toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ================================================================
+       Scripts
+       ================================================================ -->
+  <script src="js/utils.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/lightbox.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/favorites.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
